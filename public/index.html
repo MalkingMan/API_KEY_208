@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Generate API Key — Modern</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f7f8fb;
+      --card:#ffffff;
+      --muted:#9aa3b2;
+      --accent:#0b63d8;
+      --accent-2:#0b8bf0;
+      --error:#e63946;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+      background:linear-gradient(180deg,var(--bg),#fff);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      height:100vh;
+      color:#0f1724;
+    }
+    .card{
+      background:var(--card);
+      border-radius:14px;
+      box-shadow:0 8px 30px rgba(16,24,40,0.08);
+      padding:32px;
+      border:1px solid rgba(15,23,36,0.03);
+      width:100%;
+      max-width:500px;
+    }
+    h1{
+      text-align:center;
+      font-size:24px;
+      margin-bottom:24px;
+      font-weight:600;
+    }
+    label{
+      font-size:13px;
+      color:var(--muted);
+      margin-bottom:6px;
+      display:block;
+    }
+    input[type=text]{
+      width:100%;
+      padding:12px;
+      border-radius:10px;
+      border:1px solid rgba(15,23,36,0.06);
+      background:#fff;
+      font-size:14px;
+      outline:none;
+      transition:box-shadow .15s,border-color .15s;
+    }
+    input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 8px rgba(11,99,216,0.2)}
+    .key-box{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .key-input{
+      flex:1;
+      padding:12px;
+      border-radius:10px;
+      border:1px solid rgba(15,23,36,0.06);
+      background:linear-gradient(180deg,#f6f8fb,#fff);
+      font-family:monospace;
+      letter-spacing:0.04em;
+      text-align:center;
+      font-size:15px;
+    }
+    .btn{
+      display:block;
+      width:100%;
+      background:linear-gradient(90deg,var(--accent),var(--accent-2));
+      color:white;
+      border:none;
+      padding:12px;
+      border-radius:10px;
+      font-weight:600;
+      cursor:pointer;
+      margin-top:16px;
+      transition:opacity .15s,transform .1s;
+    }
+    .btn:hover{opacity:0.9}
+    .btn:active{transform:translateY(1px)}
+    .copy-btn{
+      background:var(--accent);
+      color:white;
+      border:none;
+      padding:10px 14px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:600;
+      transition:background .2s;
+    }
+    .copy-btn:hover{background:var(--accent-2)}
+    .error-msg{
+      color:var(--error);
+      font-size:13px;
+      margin-top:6px;
+      display:none;
+      text-align:left;
+      font-weight:500;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Generate API Key</h1>
+    <label for="name">Nama API Key (Opsional)</label>
+    <input id="name" type="text" placeholder="Masukkan Nama API">
+    <div id="errorMsg" class="error-msg">Nama API tidak boleh kosong.</div>
+
+    <label for="apikey" style="margin-top:18px">API Key yang Dihasilkan</label>
+    <div class="key-box">
+      <input id="apikey" class="key-input" type="text" readonly value="">
+      <button id="copyBtn" class="copy-btn">Salin</button>
+    </div>
+
+    <button id="generateBtn" class="btn">Generate API Key</button>
+  </div>
+
+  <script>
+    const apiInput = document.getElementById('apikey');
+    const btn = document.getElementById('generateBtn');
+    const nameInput = document.getElementById('name');
+    const errorMsg = document.getElementById('errorMsg');
+    const copyBtn = document.getElementById('copyBtn');
+
+    async function fetchApiKey(name){
+      try {
+        const res = await fetch('http://localhost:3000/generate-api-key', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name })
+        });
+
+        const data = await res.json();
+        if(data.apiKey){
+          animateLotto(data.apiKey);
+        } else {
+          apiInput.value = 'Gagal menghasilkan API Key';
+        }
+      } catch (err){
+        console.error(err);
+        apiInput.value = 'Terjadi kesalahan koneksi';
+      }
+    }
+
+    function animateLotto(text){
+      const duration = 1200;
+      const steps = 25;
+      let current = 0;
+      const interval = setInterval(()=>{
+        let fake='';
+        const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        for(let i=0;i<32;i++) fake += chars[Math.floor(Math.random()*chars.length)];
+        apiInput.value = fake.match(/.{1,8}/g).join('-');
+        current++;
+        if(current>=steps){
+          clearInterval(interval);
+          apiInput.value = text;
+        }
+      }, duration/steps);
+    }
+
+    btn.addEventListener('click',()=>{
+      const name = nameInput.value.trim();
+
+      if(!name){
+        errorMsg.style.display = 'block';
+        nameInput.style.borderColor = 'var(--error)';
+        apiInput.value = '';
+        return;
+      }
+
+      errorMsg.style.display = 'none';
+      nameInput.style.borderColor = '';
+      fetchApiKey(name);
+    });
+
+    copyBtn.addEventListener('click', async ()=>{
+      const value = apiInput.value.trim();
+      if(!value){
+        copyBtn.textContent = 'Kosong';
+        setTimeout(()=>copyBtn.textContent='Salin',1000);
+        return;
+      }
+      try{
+        await navigator.clipboard.writeText(value);
+        copyBtn.textContent = 'Disalin!';
+        setTimeout(()=>copyBtn.textContent='Salin',1500);
+      }catch(err){
+        console.error('Gagal menyalin:', err);
+        copyBtn.textContent = 'Error';
+        setTimeout(()=>copyBtn.textContent='Salin',1500);
+      }
+    });
+  </script>
+</body>
+</html>
